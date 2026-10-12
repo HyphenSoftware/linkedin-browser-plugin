@@ -29,9 +29,16 @@ describe('callApi', () => {
     });
 
     it('turns failures into a network error', async () => {
-        jest.mocked(getAccessToken).mockRejectedValueOnce(new Error('interaction_required'));
+        jest.mocked(getAccessToken).mockRejectedValueOnce(new Error('Failed to fetch'));
 
-        expect(await callApi('DEV', '/api/x', {}, { interactive: false })).toEqual({ error: 'Network error: interaction_required' });
+        expect(await callApi('DEV', '/api/x', {}, { interactive: false })).toEqual({ error: 'Network error: Failed to fetch' });
+    });
+
+    it('answers 401 when the user has to sign in again', async () => {
+        jest.mocked(getAccessToken).mockRejectedValueOnce(Object.assign(new Error('interaction_required: AADSTS16000'), { name: 'SignInRequiredError' }));
+
+        expect(await callApi('DEV', '/api/x', {}, { interactive: false })).toEqual({ status: 401, error: 'interaction_required: AADSTS16000' });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 });
 

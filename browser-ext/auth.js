@@ -80,7 +80,22 @@ async function requestTokens(env, params, previous) {
     return tokens;
 }
 
-async function authorize(env, interactive) {
+/**
+ * Thrown when no token can be had without showing the Microsoft sign-in window. The stored
+ * sign-in is forgotten by then, so the popup offers its Sign in button again.
+ */
+export class SignInRequiredError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = 'SignInRequiredError';
+    }
+}
+
+// Entra fails a silent sign-in with AADSTS16000 when the browser holds several Microsoft
+// accounts, unless the request names the one to use
+const loginHint = (account) => account?.login_hint || account?.preferred_username;
+
+async function authorize(env, interactive, hint) {
     const { verifier, challenge } = await createPkce();
     const state = randomString();
     const redirectUri = chrome.identity.getRedirectURL();
@@ -93,7 +108,8 @@ async function authorize(env, interactive) {
         code_challenge: challenge,
         code_challenge_method: 'S256',
         state,
-        ...(interactive ? {} : { prompt: 'none' })
+        ...(interactive ? {} : { prompt: 'none' }),
+        ...(hint ? { login_hint: hint } : {})
     });
     const resultUrl = await chrome.identity.launchWebAuthFlow({
         url: `${authority(env)}/authorize?${query}`,
@@ -129,14 +145,16 @@ export async function getAccessToken(env, { interactive }) {
             console.warn('Token refresh failed', error);
         }
     }
+    const hint = loginHint(cached?.account);
     try {
-        return (await authorize(env, false)).accessToken;
+        return (await authorize(env, false, hint)).accessToken;
     } catch (error) {
         if (!interactive) {
-            throw error;
+            await signOut(env);
+            throw new SignInRequiredError(error.message);
         }
     }
-    return (await authorize(env, true)).accessToken;
+    return (await authorize(env, true, hint)).accessToken;
 }
 
 /** The signed-in user's ID token claims, or null. */

@@ -117,11 +117,35 @@ describe('getAccessToken', () => {
         expect(launchWebAuthFlow.mock.calls[1][0].url).not.toContain('prompt=none');
     });
 
-    it('fails without a prompt when not interactive', async () => {
-        launchWebAuthFlow.mockRejectedValue(new Error('interaction_required'));
+    it('names the signed-in account, so Entra can pick it among several', async () => {
+        session['tokens:DEV'] = { accessToken: 'old', expiresAt: Date.now(), account: { name: 'Jane', preferred_username: 'jane@hyphen.group' } };
+        redirectWithCode();
+        fetchMock.mockResolvedValueOnce(tokenResponse({ access_token: 'fresh', expires_in: 3600 }));
 
-        await expect(getAccessToken(env, { interactive: false })).rejects.toThrow('interaction_required');
+        expect(await getAccessToken(env, { interactive: false })).toBe('fresh');
+        const query = new URLSearchParams(launchWebAuthFlow.mock.calls[0][0].url.split('?')[1]);
+        expect(query.get('login_hint')).toBe('jane@hyphen.group');
+    });
+
+    it('sends no account hint when nobody signed in before', async () => {
+        redirectWithCode();
+        fetchMock.mockResolvedValueOnce(tokenResponse({ access_token: 'fresh', expires_in: 3600 }));
+
+        await getAccessToken(env, { interactive: true });
+
+        expect(launchWebAuthFlow.mock.calls[0][0].url).not.toContain('login_hint');
+    });
+
+    it('fails without a prompt when not interactive and forgets the sign-in', async () => {
+        session['tokens:DEV'] = { accessToken: 'old', expiresAt: Date.now(), account: { preferred_username: 'jane@hyphen.group' } };
+        launchWebAuthFlow.mockRejectedValue(new Error('interaction_required: AADSTS16000'));
+
+        const failure = getAccessToken(env, { interactive: false });
+
+        await expect(failure).rejects.toThrow('interaction_required: AADSTS16000');
+        await expect(failure).rejects.toHaveProperty('name', 'SignInRequiredError');
         expect(launchWebAuthFlow).toHaveBeenCalledTimes(1);
+        expect(await getAccount(env)).toBeNull();
     });
 
     it('rejects a redirect with a foreign state', async () => {

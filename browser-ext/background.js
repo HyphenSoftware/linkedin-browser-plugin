@@ -39,6 +39,9 @@ export async function callApi(environmentName, path, body, { interactive }) {
         });
         return { status: response.status, body: await response.json() };
     } catch (error) {
+        if (error.name === 'SignInRequiredError') {
+            return { status: 401, error: error.message };
+        }
         return { error: `Network error: ${error.message}` };
     }
 }
