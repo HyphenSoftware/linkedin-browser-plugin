@@ -34,7 +34,7 @@ This directory contains automated workflows for the LinkedIn Profile Extractor p
 3. Extracts version from `package.json`
 4. Creates a zip file named `build_[version].zip` in `webstore-zips/`
 5. Uploads the zip as a GitHub Actions artifact (retained for 90 days)
-6. **On `linkedin-to-api-ts` only:** drafts the release `v[version]` with the zip and auto-generated release notes. If that draft already exists, it replaces the zip and points the draft at the new commit. If `v[version]` is already published, it skips this step until the version in `package.json` is bumped.
+6. **On `linkedin-to-api-ts` only:** drafts the release `v[version]` with the zip and an empty "What's Changed" section to fill in before publishing. If that draft already exists, it replaces the zip and points the draft at the new commit. If `v[version]` is already published, it skips this step until the version in `package.json` is bumped.
 
 **Output:**
 - Artifact: `browser-extension-[version]` containing `build_[version].zip`
@@ -179,7 +179,7 @@ retention-days: 90  # Change to desired number of days (1-90)
 
 ### Customizing Release Notes
 
-The workflow uses auto-generated release notes. To customize, edit the release creation step in `build-extension.yml`.
+Each draft starts with an empty "What's Changed" heading. Write the notes in the draft on GitHub before publishing it; later pushes update the zip but keep the notes. To change the starting text, edit the release creation step in `build-extension.yml`.
 
 ---
 

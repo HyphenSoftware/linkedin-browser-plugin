@@ -68,7 +68,7 @@ jobs:
             gh release edit "$TAG" --target "$GITHUB_SHA"
             ;;
           *)
-            gh release create "$TAG" "$ZIP" --draft --target "$GITHUB_SHA" --title "Release $TAG" --generate-notes
+            gh release create "$TAG" "$ZIP" --draft --target "$GITHUB_SHA" --title "Release $TAG" --notes "## What's Changed"
             ;;
         esac
 
