@@ -315,6 +315,13 @@ describe('LinkedInExtractor', () => {
             expect(result.locale).toBe('en_US');
         });
 
+        it('should mark the split of a name read from the page heading as guessed', () => {
+            document.body.innerHTML = '<h1 class="text-heading-xlarge">Siew Mooi Lee</h1>';
+            const { extractProfileFromDOM } = LinkedInExtractor.prototype as any;
+
+            expect(extractProfileFromDOM.call(extractor)).toMatchObject({ firstName: 'Siew', lastName: 'Mooi Lee', isNameSplitGuessed: true });
+        });
+
         it('should set legacy picture and stable image from profile-photo DOM selector', async () => {
             mockVoyagerClient.fetchProfile.mockRejectedValue(new Error('API Error'));
             (extractor as any).extractProfileFromDOM = jest.fn().mockReturnValue({

@@ -975,6 +975,7 @@ export class LinkedInExtractor {
             return {
                 firstName,
                 lastName,
+                isNameSplitGuessed: true,
                 headline: headlineElement?.textContent?.trim() || '',
                 summary: summaryElement?.textContent?.trim() || '',
                 locationName: locationElement?.textContent?.trim() || '',

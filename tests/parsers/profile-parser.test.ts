@@ -34,6 +34,23 @@ describe('Profile/Basics Parser', () => {
             expect(result.locale).toBe('en_US');
         });
 
+        it("should pass on LinkedIn's own first and last name", () => {
+            const result = parseProfileBasics({ firstName: 'Siew Mooi', lastName: 'Lee' }, true);
+
+            const expected = { name: 'Siew Mooi Lee', firstName: 'Siew Mooi', lastName: 'Lee' };
+            expect(result.legacy).toMatchObject(expected);
+            expect(result.stable).toMatchObject(expected);
+        });
+
+        const withoutOwnSplit: LiProfile[] = [{ firstName: 'Siew', lastName: 'Mooi Lee', isNameSplitGuessed: true }, { firstName: 'Cher' }, { firstName: 'Cher', lastName: '' }];
+        it.each(withoutOwnSplit)('should only set the full name for %p', (profile) => {
+            const { stable } = parseProfileBasics(profile, true);
+
+            expect(stable.name).toBe(`${profile.firstName} ${profile.lastName || ''}`.trim());
+            expect(stable).not.toHaveProperty('firstName');
+            expect(stable).not.toHaveProperty('lastName');
+        });
+
         it('should use primaryLocale when useDashFormat is true', () => {
             const profile: LiProfile = {
                 firstName: 'Jane',

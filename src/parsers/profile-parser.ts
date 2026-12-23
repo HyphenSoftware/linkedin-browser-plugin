@@ -14,6 +14,8 @@ export interface LiProfile {
     $type?: `com.linkedin.${string}`;
     firstName?: string;
     lastName?: string;
+    /** The name was read off the page and split by us, not by LinkedIn. */
+    isNameSplitGuessed?: boolean;
     headline?: string;
     summary?: string;
     address?: string;
@@ -44,6 +46,9 @@ export interface LiLocale {
  */
 export interface ResumeBasicsLegacy {
     name: string;
+    /** Not part of JSON Resume, the import needs LinkedIn's own split. */
+    firstName?: string;
+    lastName?: string;
     label: string;
     image?: string;
     email?: string;
@@ -70,6 +75,9 @@ export interface ResumeBasicsLegacy {
  */
 export interface ResumeBasicsStable {
     name: string;
+    /** Not part of JSON Resume, the import needs LinkedIn's own split. */
+    firstName?: string;
+    lastName?: string;
     label: string;
     image?: string;
     email?: string;
@@ -128,8 +136,10 @@ export function parseProfileBasics(
     // LinkedIn inconsistently names locale fields between endpoints
     const localeObject: LiLocale = useDashFormat ? profileObj.primaryLocale || {} : profileObj.defaultLocale || {};
 
+    const { firstName, lastName, isNameSplitGuessed } = profileObj;
     const formattedBasics = {
-        name: `${profileObj.firstName || ''} ${profileObj.lastName || ''}`.trim(),
+        name: `${firstName || ''} ${lastName || ''}`.trim(),
+        ...(firstName && lastName && !isNameSplitGuessed ? { firstName, lastName } : {}),
         label: noNullOrUndef(profileObj.headline),
         summary: noNullOrUndef(profileObj.summary),
         location: {
